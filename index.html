@@ -14,6 +14,7 @@
     --paper:#FAF7F1; --surface:#FFFFFF; --ink:#16243A; --body:#3A4453; --muted:#6E7383;
     --rule:#E3DCCF; --accent:#8C6B33; --accent-soft:#F3EBDC;
     --band-general:#1F3050; --band-relief:#6E4F2A; --band-eq:#5B3540; --band-youth:#3E5647;
+    --band-service:#1C5568;
     --band-text:#FDFBF7;
     --shadow:0 1px 2px rgba(22,36,58,.06), 0 8px 24px rgba(22,36,58,.07);
     --measure:62ch; --gutter:20px;
@@ -23,6 +24,7 @@
       --paper:#15171B; --surface:#1C1F25; --ink:#EDE7DC; --body:#C3C8D1; --muted:#8F959F;
       --rule:#333841; --accent:#D3AC68; --accent-soft:#2A2620;
       --band-general:#22344F; --band-relief:#5C4326; --band-eq:#4D2E37; --band-youth:#33493D;
+      --band-service:#1D4A59;
       --band-text:#F2EDE4;
       --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     }
@@ -31,11 +33,14 @@
     --paper:#15171B; --surface:#1C1F25; --ink:#EDE7DC; --body:#C3C8D1; --muted:#8F959F;
     --rule:#333841; --accent:#D3AC68; --accent-soft:#2A2620;
     --band-general:#22344F; --band-relief:#5C4326; --band-eq:#4D2E37; --band-youth:#33493D;
+    --band-service:#1D4A59;
     --band-text:#F2EDE4;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   }
 
   * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce){ html { scroll-behavior:auto; } }
   body {
     margin:0; background:var(--paper); color:var(--body);
     font-family:"Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -51,6 +56,34 @@
   .masthead h1 { font-family:"Newsreader", Georgia, serif; font-weight:500; font-size:clamp(2.1rem,7vw,3.4rem); line-height:1.08; color:var(--ink); margin:0; text-wrap:balance; }
   .masthead__week { margin:16px 0 0; font-size:14px; color:var(--muted); }
 
+  /* section jump buttons -- only sections with announcements get one */
+  .jump { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:22px 0 0; padding:0; list-style:none; }
+  .jump[hidden] { display:none; }
+  .jump a { display:inline-flex; align-items:center; min-height:40px; padding:8px 16px; border-radius:999px;
+    font-size:14px; font-weight:600; text-decoration:none; line-height:1.2;
+    color:var(--ink); background:var(--paper); border:1px solid var(--rule); }
+  .jump a:hover { border-color:var(--accent); }
+  .jump a .dot { width:9px; height:9px; border-radius:50%; margin-right:8px; flex:none; }
+  .jump a[data-g="general"] .dot { background:var(--band-general); }
+  .jump a[data-g="relief"]  .dot { background:var(--band-relief); }
+  .jump a[data-g="eq"]      .dot { background:var(--band-eq); }
+  .jump a[data-g="youth"]   .dot { background:var(--band-youth); }
+  .jump a[data-g="service"] { background:var(--band-service); border-color:var(--band-service); color:var(--band-text); }
+  .jump a[data-g="service"] .dot { display:none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .jump a[data-g="general"] .dot { background:#8FAACE; }
+    :root:not([data-theme="light"]) .jump a[data-g="relief"]  .dot { background:#C79A5E; }
+    :root:not([data-theme="light"]) .jump a[data-g="eq"]      .dot { background:#C98A97; }
+    :root:not([data-theme="light"]) .jump a[data-g="youth"]   .dot { background:#8CC3A3; }
+  }
+  :root[data-theme="dark"] .jump a[data-g="general"] .dot { background:#8FAACE; }
+  :root[data-theme="dark"] .jump a[data-g="relief"]  .dot { background:#C79A5E; }
+  :root[data-theme="dark"] .jump a[data-g="eq"]      .dot { background:#C98A97; }
+  :root[data-theme="dark"] .jump a[data-g="youth"]   .dot { background:#8CC3A3; }
+  .jump li.jump__primary { flex-basis:100%; display:flex; justify-content:center; }
+  .jump li.jump__primary a { font-size:15px; padding:10px 22px; }
+  section[id^="sec-"] { scroll-margin-top:8px; }
+
   .upcoming { background:var(--surface); border-bottom:1px solid var(--rule); padding-block:30px 34px; }
   .upcoming__head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin-bottom:16px; padding-bottom:13px; border-bottom:2px solid var(--accent); }
   .upcoming h2 { font-family:"Newsreader", Georgia, serif; font-weight:600; font-size:clamp(1.35rem,4.2vw,1.75rem); line-height:1.2; color:var(--ink); margin:0; }
@@ -61,6 +94,7 @@
   .agenda__row[data-g="relief"] { border-left-color:var(--band-relief); }
   .agenda__row[data-g="eq"]     { border-left-color:var(--band-eq); }
   .agenda__row[data-g="youth"]  { border-left-color:var(--band-youth); }
+  .agenda__row[data-g="service"]{ border-left-color:var(--band-service); }
   .agenda__date { font-size:13px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
   .agenda__date .dow { display:block; font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
   @media (max-width:480px){ .agenda__date{ display:flex; gap:8px; align-items:baseline; } .agenda__date .dow{ display:inline; } }
@@ -71,7 +105,9 @@
   .agenda__row[data-g="relief"]  .agenda__group{ color:var(--band-relief); }
   .agenda__row[data-g="eq"]      .agenda__group{ color:var(--band-eq); }
   .agenda__row[data-g="youth"]   .agenda__group{ color:var(--band-youth); }
+  .agenda__row[data-g="service"] .agenda__group{ color:var(--band-service); }
   @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .agenda__row[data-g="service"] .agenda__group{ color:#7EC3D6; }
     :root:not([data-theme="light"]) .agenda__row[data-g="general"] .agenda__group{ color:#8FAACE; }
     :root:not([data-theme="light"]) .agenda__row[data-g="relief"]  .agenda__group{ color:#C79A5E; }
     :root:not([data-theme="light"]) .agenda__row[data-g="eq"]      .agenda__group{ color:#C98A97; }
@@ -81,6 +117,7 @@
   :root[data-theme="dark"] .agenda__row[data-g="relief"]  .agenda__group{ color:#C79A5E; }
   :root[data-theme="dark"] .agenda__row[data-g="eq"]      .agenda__group{ color:#C98A97; }
   :root[data-theme="dark"] .agenda__row[data-g="youth"]   .agenda__group{ color:#8CC3A3; }
+  :root[data-theme="dark"] .agenda__row[data-g="service"] .agenda__group{ color:#7EC3D6; }
   .agenda__subhead:first-child { margin-top:2px; }
   .agenda__subhead { margin:20px 0 6px; font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
   .agenda__empty { margin:4px 0 0; font-size:14.5px; color:var(--muted); font-style:italic; }
@@ -90,6 +127,7 @@
   .band--relief { background:var(--band-relief); }
   .band--eq     { background:var(--band-eq); }
   .band--youth  { background:var(--band-youth); }
+  .band--service{ background:var(--band-service); }
   .band h2 { font-family:"Newsreader", Georgia, serif; font-weight:500; font-size:clamp(1.45rem,4.4vw,2rem); line-height:1.2; margin:0; color:var(--band-text); text-wrap:balance; }
   .band p { margin:6px 0 0; font-size:13.5px; opacity:.82; }
 
@@ -103,7 +141,11 @@
   .event h3 { font-family:"Newsreader", Georgia, serif; font-weight:600; font-size:clamp(1.2rem,3.6vw,1.45rem); line-height:1.25; color:var(--ink); margin:0 0 12px; text-wrap:balance; }
   .event p { margin:0 0 14px; max-width:var(--measure); white-space:pre-line; overflow-wrap:break-word; }
   .meta { margin:0; display:grid; gap:2px; border-left:3px solid var(--accent); padding:4px 0 4px 16px; }
-  .meta > div { display:grid; grid-template-columns:62px minmax(0,1fr); gap:10px; align-items:baseline; }
+  .meta > div { display:grid; grid-template-columns:84px minmax(0,1fr); gap:10px; align-items:baseline; }
+  .signup { display:inline-flex; align-items:center; gap:8px; margin:18px 0 0; min-height:44px; padding:10px 22px;
+    border-radius:999px; background:var(--band-service); color:var(--band-text); font-weight:700; font-size:15px; text-decoration:none; }
+  .signup:hover { filter:brightness(1.12); }
+  .signup:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   @media (max-width:480px){ .meta > div { grid-template-columns:minmax(0,1fr); gap:0; } }
   .meta dt { font-size:11px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--accent); padding-top:2px; }
   .meta dd { margin:0; font-size:15.5px; font-weight:500; color:var(--ink); overflow-wrap:break-word; white-space:pre-line; }
@@ -136,6 +178,7 @@
     <p class="eyebrow">Smithfield West Stake</p>
     <h1>Weekly Announcements</h1>
     <p class="masthead__week" id="weekline"></p>
+    <nav aria-label="Jump to section"><ul class="jump" id="jump" hidden></ul></nav>
   </div>
 </header>
 
@@ -172,11 +215,14 @@
 -------------------------------------------------------------------*/
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSMFoLv44FnIFK2nZa6BrkokM3wO2l9mTYGfOUkY278PNQRV_RM5synTR6oIZ_yE2GjLaX1QMGgZN68/pub?gid=1466751929&single=true&output=csv";
 
+/* Page order. `name` must match the form's Section answer exactly
+   (case-insensitive). `button` is the jump-button text in the masthead. */
 const SECTIONS = [
-  { name:"General Stake Announcements", key:"general", label:"General Stake Announcements", short:"General" },
-  { name:"Relief Society",              key:"relief",  label:"Relief Society Announcements", short:"Relief Society" },
-  { name:"Elders Quorum",               key:"eq",      label:"Elders Quorum Announcements",  short:"Elders Quorum" },
-  { name:"Youth and Parents",           key:"youth",   label:"Youth and Parent Announcements", short:"Youth" }
+  { name:"Service",                     key:"service", label:"Service Opportunities",          short:"Service",        button:"Volunteer opportunities", primary:true },
+  { name:"General Stake Announcements", key:"general", label:"General Stake Announcements",    short:"General",        button:"General" },
+  { name:"Relief Society",              key:"relief",  label:"Relief Society Announcements",   short:"Relief Society", button:"Relief Society" },
+  { name:"Elders Quorum",               key:"eq",      label:"Elders Quorum Announcements",    short:"Elders Quorum",  button:"Elders Quorum" },
+  { name:"Youth and Parents",           key:"youth",   label:"Youth and Parent Announcements", short:"Youth",          button:"Youth and Parents" }
 ];
 const BY_NAME = Object.fromEntries(SECTIONS.map(s => [s.name.toLowerCase(), s]));
 
@@ -184,7 +230,14 @@ const BY_NAME = Object.fromEntries(SECTIONS.map(s => [s.name.toLowerCase(), s]))
 const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-const parseISO = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((s||"").trim()); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
+/* accepts 2026-11-05 or 11/5/2026; anything else counts as no date */
+const parseISO = s => {
+  s = (s||"").trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  return m ? new Date(+m[3], +m[1]-1, +m[2]) : null;
+};
 const addDays = (x,n) => { const c = new Date(x); c.setDate(c.getDate()+n); return c; };
 const midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
 const fmtShort = x => `${MON[x.getMonth()]} ${x.getDate()}`;
@@ -247,15 +300,18 @@ function toRecords(text) {
   const at = name => head.indexOf(name);
   const ix = {
     section: at("section"), title: at("title"), summary: at("summary"),
-    date: at("event_date"), dates_text: at("dates_text"),
+    date: at("event_date"), end_date: at("end_date"), dates_text: at("dates_text"),
     start: at("start_time"), end: at("end_time"), location: at("location"),
     flyer: at("flyer")
   };
   return rows.slice(1).map(r => {
     const get = k => (ix[k] >= 0 && r[ix[k]] != null) ? String(r[ix[k]]).trim() : "";
+    const from = parseISO(get("date"));
+    let until = parseISO(get("end_date")) || from;
+    if (from && until < from) until = from;          // end before start: treat as one day
     return {
       section: get("section"), title: get("title"), summary: get("summary"),
-      date: get("date"), dates_text: get("dates_text"),
+      from, until, multi: !!(from && until > from), dates_text: get("dates_text"),
       start: get("start"), end: get("end"), location: get("location"),
       flyers: get("flyer").split(/[\s,]+/).map(driveId).filter(Boolean)
     };
@@ -263,16 +319,18 @@ function toRecords(text) {
 }
 
 /* ---------- render ---------- */
+const firstUrl = s => { const m = /\bhttps?:\/\/[^\s<>()]+[^\s<>().,;:!?]/.exec(s||""); return m ? m[0] : ""; };
+
 function render(all) {
-  const thu = thursdayOf(new Date());
-  const winEnd = addDays(thu, 10);          // through the second Sunday
+  const today  = midnight(new Date());
+  const winEnd = addDays(today, 9);          // 10-day forecast: today + 9 days
 
-  document.getElementById("weekline").textContent = "Week of Thursday, " + fmtWeek(thu);
+  document.getElementById("weekline").textContent = "Week of Thursday, " + fmtWeek(thursdayOf(today));
 
-  /* Every row the sheet publishes is shown. What appears here is decided
-     entirely by the Include checkbox in the response sheet -- nothing on
-     this page expires on its own. */
-  const active = all;
+  /* The Include checkbox in the sheet decides what is published. On top of
+     that, a dated item disappears the day after its end date (or its only
+     date, for a one-day event). Undated items stay until unchecked. */
+  const active = all.filter(r => !r.until || r.until >= today);
 
   const stateEl = document.getElementById("state");
   if (!active.length) {
@@ -282,18 +340,17 @@ function render(all) {
   }
   stateEl.hidden = true;
 
-  /* --- Upcoming Events --- */
-  const dated = active.filter(r => parseISO(r.date));
-  const inWindow = dated.filter(r => { const x = parseISO(r.date); return x >= thu && x <= winEnd; })
-                        .sort((a,b) => a.date.localeCompare(b.date) || timeRank(a.start) - timeRank(b.start));
-  const later   = dated.filter(r => parseISO(r.date) > winEnd)
-                       .sort((a,b) => a.date.localeCompare(b.date));
-  /* undated announcements, plus any whose date has already passed, so that
-     every announcement on the page is still represented up here */
-  const ongoing = active.filter(r => { const x = parseISO(r.date); return !x || x < thu; })
-                        .sort((a,b) => (a.date||"").localeCompare(b.date||""));
+  /* --- Upcoming Events ---
+     forecast: starts today through 9 days out
+     later:    starts after the forecast window
+     ongoing:  no date, or a multi-day item that has already started */
+  const byStart = (a,b) => a.from - b.from || timeRank(a.start) - timeRank(b.start);
+  const forecast = active.filter(r => r.from && r.from >= today && r.from <= winEnd).sort(byStart);
+  const later    = active.filter(r => r.from && r.from > winEnd).sort(byStart);
+  const ongoing  = active.filter(r => !r.from || r.from < today)
+                         .sort((a,b) => (a.until ? 0 : 1) - (b.until ? 0 : 1) || (a.until||0) - (b.until||0));
 
-  const sectionOf = r => BY_NAME[(r.section||"").toLowerCase()] || SECTIONS[0];
+  const sectionOf = r => BY_NAME[(r.section||"").toLowerCase()] || BY_NAME["general stake announcements"];
   const row = (dowText, dateText, r, meta) => {
     const s = sectionOf(r);
     return `
@@ -306,38 +363,38 @@ function render(all) {
     </div>`;
   };
   const metaOf = parts => { const t = parts.filter(Boolean).map(esc).join(" &middot; "); return t ? t + " &middot; " : ""; };
+  const datedRow = r => row(DOW[r.from.getDay()], fmtShort(r.from), r,
+    metaOf([r.multi ? `${fmtShort(r.from)} – ${fmtShort(r.until)}` : "", r.start, r.location]));
 
   const agenda = document.getElementById("agenda");
   let html = `<p class="agenda__subhead">10-Day Forecast</p>`;
-  html += inWindow.length
-    ? inWindow.map(r => { const x = parseISO(r.date);
-        return row(DOW[x.getDay()], fmtShort(x), r, metaOf([r.start, r.location])); }).join("")
+  html += forecast.length
+    ? forecast.map(datedRow).join("")
     : `<p class="agenda__empty">No dated events in the next 10 days.</p>`;
   if (ongoing.length) {
     html += `<p class="agenda__subhead">Ongoing</p>` +
-      ongoing.map(r => {
-        const x = parseISO(r.date);
-        return x
-          ? row(DOW[x.getDay()], fmtShort(x), r, metaOf([r.start, r.location]))
-          : row("Ongoing", "", r, metaOf([r.dates_text, r.location]));
-      }).join("");
+      ongoing.map(r => r.until
+        ? row("Through", fmtShort(r.until), r, metaOf([r.dates_text, r.start, r.location]))
+        : row("Ongoing", "", r, metaOf([r.dates_text, r.location]))).join("");
   }
   if (later.length) {
-    html += `<p class="agenda__subhead">Coming later</p>` +
-      later.map(r => { const x = parseISO(r.date);
-        return row(DOW[x.getDay()], fmtShort(x), r, metaOf([r.start, r.location])); }).join("");
+    html += `<p class="agenda__subhead">Coming later</p>` + later.map(datedRow).join("");
   }
   agenda.innerHTML = html;
   document.getElementById("upcoming").hidden = false;
 
-  /* --- sections --- */
+  /* --- sections (and their jump buttons) --- */
+  const present = [];
   document.getElementById("sections").innerHTML = SECTIONS.map(s => {
     const rows = active.filter(r => (r.section||"").toLowerCase() === s.name.toLowerCase());
     if (!rows.length) return "";
+    present.push(s);
     const events = rows.map(r => {
-      const x = parseISO(r.date);
       const time = [r.start, r.end].filter(Boolean).join(" – ");
-      const when = x ? fmtLong(x) + (time ? ` at ${esc(time)}` : "") : esc(r.dates_text);
+      const when = !r.from ? ""
+        : r.multi ? `${fmtLong(r.from)} – ${fmtLong(r.until)}` + (time ? `<br>${esc(time)}` : "")
+        : fmtLong(r.from) + (time ? ` at ${esc(time)}` : "");
+      const signup = s.key === "service" ? firstUrl(r.summary) : "";
       const flyers = r.flyers.length ? `
         <figure class="flyers" data-n="${r.flyers.length}">
           ${r.flyers.map(id => `<button class="flyerbtn" data-full="${thumb(id,2000)}" data-view="${viewUrl(id)}" aria-label="Open flyer full screen"><img src="${thumb(id,900)}" alt="Flyer for ${esc(r.title)}"></button>`).join("")}
@@ -349,20 +406,26 @@ function render(all) {
             <p>${richText(r.summary)}</p>
             <dl class="meta">
               ${when ? `<div><dt>When</dt><dd>${when}</dd></div>` : ""}
-              ${r.dates_text && x ? `<div><dt>Dates</dt><dd>${esc(r.dates_text)}</dd></div>` : ""}
+              ${r.dates_text ? `<div><dt>Schedule</dt><dd>${esc(r.dates_text)}</dd></div>` : ""}
               ${r.location ? `<div><dt>Where</dt><dd>${esc(r.location)}</dd></div>` : ""}
             </dl>
+            ${signup ? `<a class="signup" href="${esc(signup)}" target="_blank" rel="noopener noreferrer" aria-label="Sign up: ${esc(r.title)}">Sign up <span aria-hidden="true">&rarr;</span></a>` : ""}
           </div>
           ${flyers}
         </article>`;
     }).join("");
     const count = rows.length === 1 ? "One announcement" : `${rows.length} announcements`;
     return `
-      <section aria-label="${esc(s.label)}">
+      <section id="sec-${s.key}" aria-label="${esc(s.label)}">
         <div class="band band--${s.key}"><div class="wrap"><h2>${esc(s.label)}</h2><p>${count} this week</p></div></div>
         <div class="wrap"><div class="events">${events}</div></div>
       </section>`;
   }).join("");
+
+  const jump = document.getElementById("jump");
+  jump.innerHTML = present.map(s =>
+    `<li${s.primary ? ' class="jump__primary"' : ""}><a href="#sec-${s.key}" data-g="${s.key}"><span class="dot" aria-hidden="true"></span>${esc(s.button)}</a></li>`).join("");
+  jump.hidden = !present.length;
 }
 
 /* a flyer that will not render as an image becomes a plain link */
