@@ -258,10 +258,21 @@ function timeRank(t) {
 const esc = s => String(s == null ? "" : s)
   .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
   .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-/* escape, then turn bare URLs into links (submitters paste sign-up links) */
+/* Web addresses submitters paste: with https://, starting www., or a bare
+   domain ending in a common suffix (redcrossblood.org/give). The character
+   before must not be @ or part of a word, so email addresses are left alone.
+   (No lookbehind: older iPhones can't parse it.) */
+const URL_RE = /(^|[^@\w.\/-])((?:https?:\/\/|www\.)[^\s<>()]+|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:org|com|net|edu|gov|us|io)(?![a-z0-9-])(?:\/[^\s<>()]*)?)/gi;
+const TRAIL_RE = /(?:[.,;:!?'"]|&quot;|&#39;)+$/;
+const hrefOf = u => /^https?:\/\//i.test(u) ? u : "https://" + u;
+
+/* escape, then turn web addresses into links */
 function richText(s) {
-  return esc(s).replace(/\bhttps?:\/\/[^\s<>()]+[^\s<>().,;:!?]/g,
-    u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  return esc(s).replace(URL_RE, (all, pre, u) => {
+    const tail = (TRAIL_RE.exec(u) || [""])[0];
+    if (tail) u = u.slice(0, -tail.length);
+    return `${pre}<a href="${hrefOf(u)}" target="_blank" rel="noopener noreferrer">${u}</a>${tail}`;
+  });
 }
 
 /* ---------- Drive files ---------- */
@@ -319,7 +330,12 @@ function toRecords(text) {
 }
 
 /* ---------- render ---------- */
-const firstUrl = s => { const m = /\bhttps?:\/\/[^\s<>()]+[^\s<>().,;:!?]/.exec(s||""); return m ? m[0] : ""; };
+const firstUrl = s => {
+  URL_RE.lastIndex = 0;
+  const m = URL_RE.exec(s || "");
+  URL_RE.lastIndex = 0;
+  return m ? hrefOf(m[2].replace(/[.,;:!?'"]+$/, "")) : "";
+};
 
 function render(all) {
   const today  = midnight(new Date());
