@@ -507,6 +507,15 @@ function renderDashboard() {
   const bar = p => `<div class="mbar"><span style="width:${Math.max(0, Math.min(100, p || 0))}%"></span></div>`;
   const oppDate = o => { const d = parseISO(o.date); return d ? fmtLong(d) : "No set date"; };
 
+  /* ward view: dashboard.html?ward=16th%20Ward highlights one ward and leads with it */
+  const asked = (new URLSearchParams(location.search).get("ward") || "").trim().toLowerCase();
+  const myWard = wards.filter(w => w.toLowerCase() === asked)[0] || "";
+  const mineCls = w => w === myWard ? ' class="is-mine"' : "";
+  if (myWard) {
+    $("updated").insertAdjacentHTML("afterend",
+      `<p class="masthead__week">Showing <b>${esc(myWard)}</b> first &middot; <a href="dashboard.html">View all wards</a></p>`);
+  }
+
   function draw(year) {
     const inYear = opps.filter(o => (o.month || "").slice(0,4) === year && (!o.date || o.date <= today));
     const stakeHave = inYear.reduce((n, o) => n + (o.total || 0), 0);
@@ -517,7 +526,32 @@ function renderDashboard() {
     const ytd = wards.map(w => Object.assign({ w }, sumWard(inYear, w))).sort((a, b) => (b.pct || 0) - (a.pct || 0) || b.have - a.have);
     const months = Array.from({ length: year === String(TODAY.getFullYear()) ? TODAY.getMonth() + 1 : 12 }, (_, i) => `${year}-${String(i+1).padStart(2,"0")}`);
 
-    out.innerHTML = `
+    /* this ward's own numbers, rank among wards by % of goal */
+    let wardBlock = "";
+    if (myWard) {
+      const mine = sumWard(inYear, myWard);
+      const ranked = ytd.filter(r => r.pct != null);
+      const rank = ranked.findIndex(r => r.w === myWard);
+      wardBlock = `
+      <section class="wardview"><h2>${esc(myWard)}, ${year}</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi__n">${mine.have}</div><div class="kpi__l">Volunteers</div></div>
+          <div class="kpi"><div class="kpi__n">${mine.need || "—"}</div><div class="kpi__l">Target</div></div>
+          <div class="kpi"><div class="kpi__n ${pctClass(mine.pct)}">${mine.pct == null ? "—" : mine.pct + "%"}</div><div class="kpi__l">Of goal met</div></div>
+          <div class="kpi"><div class="kpi__n">${rank >= 0 ? `${rank + 1} of ${ranked.length}` : "—"}</div><div class="kpi__l">Rank among wards</div></div>
+        </div>
+        ${upcoming.length ? `<div class="tbl-wrap" style="margin-top:12px"><table class="tbl">
+          <thead><tr><th>Open now</th><th class="num">${esc(myWard)}</th><th></th><th></th></tr></thead>
+          <tbody>${upcoming.map(o => {
+            const have = (o.byWard || {})[myWard] || 0, need = (o.targets || {})[myWard] || 0, p = need ? Math.round(100 * have / need) : null;
+            return `<tr><td>${esc(o.title)}<br><span class="sub">${esc(oppDate(o))}</span></td><td class="num ${pctClass(p)}">${have}${need ? " of " + need : ""}</td>
+              <td class="barcell">${p == null ? "" : bar(p)}</td>
+              <td><button type="button" class="copylink" data-copy="${esc(shareUrl(o.id))}">Copy link</button></td></tr>`;
+          }).join("")}</tbody></table></div>` : ""}
+      </section>`;
+    }
+
+    out.innerHTML = wardBlock + `
       <div class="kpis">
         <div class="kpi"><div class="kpi__n">${stakeHave}</div><div class="kpi__l">Volunteers, ${year}</div></div>
         <div class="kpi"><div class="kpi__n">${stakeNeed ? Math.round(100 * stakeHave / stakeNeed) + "%" : "—"}</div><div class="kpi__l">Of stake goal met</div></div>
@@ -525,11 +559,11 @@ function renderDashboard() {
         <div class="kpi"><div class="kpi__n">${upcoming.length}</div><div class="kpi__l">Open for sign-up now</div></div>
       </div>
 
-      <section><h2>Ward performance, ${year}</h2>
+      <section><h2>${myWard ? "All wards" : "Ward performance"}, ${year}</h2>
         <p class="sub">Volunteers signed up compared with each ward's targets, for opportunities that have taken place.</p>
         <div class="tbl-wrap"><table class="tbl">
           <thead><tr><th>Ward</th><th class="num">Volunteers</th><th class="num">Target</th><th class="num">% of goal</th><th></th></tr></thead>
-          <tbody>${ytd.map(r => `<tr><td>${esc(r.w)}</td><td class="num">${r.have}</td><td class="num">${r.need || "—"}</td>
+          <tbody>${ytd.map(r => `<tr${mineCls(r.w)}><td>${esc(r.w)}</td><td class="num">${r.have}</td><td class="num">${r.need || "—"}</td>
             <td class="num ${pctClass(r.pct)}">${r.pct == null ? "—" : r.pct + "%"}</td><td class="barcell">${r.pct == null ? "" : bar(r.pct)}</td></tr>`).join("")}</tbody>
         </table></div></section>
 
@@ -537,7 +571,7 @@ function renderDashboard() {
         <p class="sub">Volunteers / target for each ward.</p>
         <div class="tbl-wrap"><table class="tbl">
           <thead><tr><th>Ward</th>${months.map(m => `<th class="num">${MON[+m.slice(5) - 1]}</th>`).join("")}</tr></thead>
-          <tbody>${wards.map(w => `<tr><td>${esc(w)}</td>${months.map(m => {
+          <tbody>${wards.map(w => `<tr${mineCls(w)}><td>${esc(w)}</td>${months.map(m => {
             const r = sumWard(inYear.filter(o => o.month === m), w);
             return `<td class="num ${pctClass(r.pct)}">${r.have || r.need ? `${r.have}${r.need ? " / " + r.need : ""}` : "·"}</td>`;
           }).join("")}</tr>`).join("")}</tbody>
@@ -549,9 +583,9 @@ function renderDashboard() {
           <div class="oppcard">
             <h3>${esc(o.title)}</h3>
             <p class="meta2">${esc(oppDate(o))} · ${o.total}${o.goal ? ` of ${o.goal}` : ""} volunteers · <a href="service.html#opp-${esc(o.id)}">Sign-up page</a></p>
-            <div class="tbl-wrap"><table class="tbl"><tbody>${wards.map(w => {
+            <div class="tbl-wrap"><table class="tbl"><tbody>${(myWard ? [myWard].concat(wards.filter(x => x !== myWard)) : wards).map(w => {
               const have = (o.byWard || {})[w] || 0, need = (o.targets || {})[w] || 0, p = need ? Math.round(100 * have / need) : null;
-              return `<tr><td>${esc(w)}</td><td class="num ${pctClass(p)}">${have}${need ? " of " + need : ""}</td><td class="barcell">${p == null ? "" : bar(p)}</td></tr>`;
+              return `<tr${mineCls(w)}><td>${esc(w)}</td><td class="num ${pctClass(p)}">${have}${need ? " of " + need : ""}</td><td class="barcell">${p == null ? "" : bar(p)}</td></tr>`;
             }).join("")}</tbody></table></div>
           </div>`).join("") : `<p class="sub">No service opportunities are open right now.</p>`}</div></section>`;
   }

@@ -255,3 +255,13 @@
   .opps { display:grid; gap:14px; }
   .dash select { font:inherit; font-size:15px; color:var(--ink); background:var(--surface); border:1px solid var(--rule); border-radius:4px; padding:7px 10px; min-height:40px; }
   .mine:empty, .smsg:empty { display:none; }
+
+  /* ward view on the dashboard */
+  .tbl tr.is-mine td { background:var(--accent-soft); font-weight:700; color:var(--ink); }
+  .wardview { border:2px solid var(--accent); border-radius:8px; padding:16px; background:var(--surface); }
+  .wardview .tbl .sub { font-size:12.5px; color:var(--muted); font-weight:400; margin:0; }
+  .wardview .tbl td { white-space:normal; }
+  /* let wide tables scroll inside their box instead of widening the page */
+  .dash { grid-template-columns:minmax(0,1fr); }
+  .dash > *, .wardview, .oppcard, .opps > * { min-width:0; }
+  @media (max-width:560px){ .kpis { grid-template-columns:repeat(2, minmax(0,1fr)); } .tbl th, .tbl td { padding:8px 9px; } }
