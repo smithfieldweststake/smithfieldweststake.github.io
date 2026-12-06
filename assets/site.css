@@ -165,7 +165,7 @@
 
   /* ---------- card actions ---------- */
   .event[id] { scroll-margin-top:12px; }
-  .event:target { background:linear-gradient(var(--accent-soft), var(--accent-soft)) no-repeat; background-size:100% 100%; }
+  .event:target, .event[data-linked] { background:linear-gradient(var(--accent-soft), var(--accent-soft)) no-repeat; background-size:100% 100%; }
   .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px; }
   .copylink { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:8px 14px; border-radius:999px;
     border:1px solid var(--rule); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }

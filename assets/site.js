@@ -193,7 +193,7 @@ function eventCard(r) {
   if (outside) actions.push(`<a class="signup" href="${esc(outside)}" target="_blank" rel="noopener noreferrer" aria-label="Sign up: ${esc(r.title)}">Sign up <span aria-hidden="true">&rarr;</span></a>`);
   if (service && r.id) actions.push(`<button type="button" class="copylink" data-copy="${esc(shareUrl(r.id))}">Copy link</button>`);
   return `
-    <article class="event ${r.flyers.length ? "event--flyered" : ""}"${service && r.id ? ` id="opp-${esc(r.id)}"` : ""}>
+    <article class="event ${r.flyers.length ? "event--flyered" : ""}"${r.id ? ` id="${service ? "opp-" : "a-"}${esc(r.id)}"` : ""}>
       <div>
         <h3>${esc(r.title)}</h3>
         <p>${richText(r.summary)}</p>
@@ -406,6 +406,25 @@ document.addEventListener("click", e => {
   else fallback();
 });
 
+/* ---------- links to one announcement (index.html#a-ID, service.html#opp-ID) ----------
+   The cards are drawn after the page loads, so the browser can't jump to
+   them by itself. Scroll to the linked card, mark it, and keep it in view
+   while flyers above it finish loading, until the reader scrolls. */
+function jumpToHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const t = id && document.getElementById(id);
+  if (!t) return;
+  if (t.classList.contains("event")) t.dataset.linked = "1";
+  const go = () => t.scrollIntoView({ behavior:"instant", block:"start" });   // no slow glide down a long page
+  go();
+  let moved = false;
+  const stop = () => { moved = true; };
+  ["wheel", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, stop, { once:true, passive:true }));
+  document.querySelectorAll(".flyerbtn img").forEach(img => {
+    if (!img.complete) img.addEventListener("load", () => { if (!moved) go(); }, { once:true });
+  });
+}
+
 /* ---------- main page ---------- */
 function renderMain(all) {
   const thu = thursdayOf(TODAY);
@@ -473,6 +492,7 @@ function renderMain(all) {
   $("jump").innerHTML = buttons.map(s =>
     `<li${s.primary ? ' class="jump__primary"' : ""}><a href="${s.key === "service" ? "service.html" : "#sec-" + s.key}" data-g="${s.key}"><span class="dot" aria-hidden="true"></span>${esc(s.button)}</a></li>`).join("");
   $("jump").hidden = !buttons.length;
+  jumpToHash();
 }
 
 /* ---------- service page ---------- */
@@ -484,7 +504,7 @@ function renderService(all) {
   stateEl.hidden = true;
   $("count").textContent = list.length === 1 ? "One opportunity" : `${list.length} opportunities`;
   $("sections").innerHTML = `<div class="wrap"><div class="events">${list.map(eventCard).join("")}</div></div>`;
-  if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+  jumpToHash();
 }
 
 /* ---------- dashboard ---------- */
