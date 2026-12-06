@@ -49,7 +49,7 @@ const midnight = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
 const fmtShort = x => `${MON[x.getMonth()]} ${x.getDate()}`;
 const fmtLong  = x => `${DOW[x.getDay()]}, ${MON[x.getMonth()]} ${x.getDate()}, ${x.getFullYear()}`;
 const fmtWeek  = x => `${MONL[x.getMonth()]} ${x.getDate()}, ${x.getFullYear()}`;
-const thursdayOf = x => addDays(midnight(x), -(((x.getDay() - 4) + 7) % 7));
+const sundayOf = x => addDays(midnight(x), -x.getDay());          // announcement week: Sunday–Saturday
 function timeRank(t) {
   const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec((t || "").trim());
   if (!m) return 9999;
@@ -427,8 +427,7 @@ function jumpToHash() {
 
 /* ---------- main page ---------- */
 function renderMain(all) {
-  const thu = thursdayOf(TODAY);
-  $("weekline").textContent = "Week of Thursday, " + fmtWeek(thu);
+  $("weekline").textContent = "Week of Sunday, " + fmtWeek(sundayOf(TODAY));
   const winEnd = addDays(TODAY, 9);
   const svcEnd = addDays(TODAY, CONFIG.SERVICE_DAYS);
 
