@@ -215,6 +215,19 @@
   .mine__cancel { font:inherit; font-size:13.5px; font-weight:600; color:var(--accent); background:none; border:0; text-decoration:underline; cursor:pointer; padding:4px; }
   .sbox__off { margin:0; font-size:14px; color:var(--muted); font-style:italic; }
 
+  /* ---------- main-page sign-up status (compact) ---------- */
+  .sbox--mini { padding:12px 14px; }
+  .sbox--mini .progress { margin:0 0 6px; }
+  .sbox--mini .progress:last-child { margin:0; }
+  .event p.mini__slots, .event p.mini__mine { margin:6px 0 0; font-size:14px; white-space:normal; }
+  .mini__slots { color:var(--muted); }
+  .mini__slots[data-full="1"] { color:var(--accent); font-weight:700; }
+  .mini__mine { color:var(--band-youth); font-weight:600; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .mini__mine { color:#8CC3A3; } }
+  :root[data-theme="dark"] .mini__mine { color:#8CC3A3; }
+  .event h3 a.event__link { color:inherit; text-decoration:none; }
+  .event h3 a.event__link:hover { text-decoration:underline; text-decoration-color:var(--accent); }
+
   /* ---------- cancel banner ---------- */
   .cancelbar { background:var(--accent-soft); border-bottom:1px solid var(--rule); padding-block:18px; }
   .cancelbar p { margin:0 0 10px; color:var(--ink); }

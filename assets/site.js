@@ -28,7 +28,7 @@ const SECTIONS = [
 ];
 const BY_NAME = Object.fromEntries(SECTIONS.map(s => [s.name.toLowerCase(), s]));
 const sectionOf = r => BY_NAME[(r.section || "").toLowerCase()] || BY_NAME["general stake announcements"];
-const isService = r => (r.section || "").toLowerCase() === "service";
+const isService = r => (r.section || "").toLowerCase() === "service";   // a "Yes" sign-up is always filed under Service
 const PAGE = document.body.dataset.page || "main";
 const $ = id => document.getElementById(id);
 
@@ -92,16 +92,44 @@ const driveId = u => {
 const thumb = (id, w) => (window.FLYER_OVERRIDE && window.FLYER_OVERRIDE[id]) || `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
 const viewUrl = id => `https://drive.google.com/file/d/${id}/view`;
 
-/* ---------- time slots: "Sat Dec 5, 9–11 AM | 4" (no "| n" = unlimited) ---------- */
+/* ---------- time slots (keep in step with parseSlots_/autoSlots_ in Code.gs) ----------
+   Custom: one slot per line; the number of people may be written "| 4", "(4)",
+   "(4 people)", "x4", ", 4 people" or "- 4 volunteers". No number = no limit.
+   Equal: the event's start–end time cut into slots of one length. */
+const SLOT_UNIT = "(?:people|persons?|volunteers?|spots?|ppl)";
+const SLOT_RES = [
+  new RegExp("^(.*?)\\s*\\|\\s*(\\d+)\\s*" + SLOT_UNIT + "?\\s*$", "i"),
+  new RegExp("^(.*?)\\s*[(\\[]\\s*(\\d+)\\s*" + SLOT_UNIT + "?\\s*[)\\]]\\s*$", "i"),
+  new RegExp("^(.*?)\\s*[x×]\\s*(\\d+)\\s*$", "i"),
+  new RegExp("^(.*?)[\\s,;:–—-]+(\\d+)\\s*" + SLOT_UNIT + "\\s*$", "i")
+];
 function parseSlots(text) {
   const seen = {}, out = [];
   String(text || "").split(/\r?\n/).forEach(line => {
     line = line.trim();
     if (!line) return;
-    const m = /^(.*?)\s*\|\s*(\d+)\s*$/.exec(line);
-    const label = (m ? m[1] : line).trim(), capacity = m ? +m[2] : null;
-    if (label && !seen[label]) { seen[label] = 1; out.push({ label, capacity }); }
+    let label = line, capacity = null;
+    for (const re of SLOT_RES) {
+      const m = re.exec(line);
+      if (m && m[1].trim()) { label = m[1].replace(/[\s,;:–—|-]+$/, "").trim(); capacity = +m[2]; break; }
+    }
+    if (label && !seen[label]) { seen[label] = 1; out.push({ label, capacity: capacity > 0 ? capacity : null }); }
   });
+  return out;
+}
+const slotMinutes = s => { const m = /([\d.]+)\s*(min|hour|hr)/i.exec(s || ""); return m ? Math.round(+m[1] * (/^min/i.test(m[2]) ? 1 : 60)) : 0; };
+const clockMin = t => { const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i.exec(String(t || "").trim()); return m ? (+m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + +(m[2] || 0) : null; };
+const clockText = (min, ampm) => { const h = Math.floor(min / 60) % 24, mm = min % 60; return ((h % 12) || 12) + ":" + (mm < 10 ? "0" : "") + mm + (ampm ? " " + (h < 12 ? "AM" : "PM") : ""); };
+const SLOT_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], SLOT_MONS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function autoSlots(from, start, end, length, people) {
+  const a = clockMin(start), b = clockMin(end), len = slotMinutes(length), cap = Math.floor(+people || 0);
+  if (!from || a == null || b == null || b <= a || !len || cap < 1) return [];
+  const day = SLOT_DAYS[from.getDay()] + " " + SLOT_MONS[from.getMonth()] + " " + from.getDate() + ", ";
+  const out = [];
+  for (let t = a; t < b && out.length < 24; t += len) {
+    const u = Math.min(t + len, b);
+    out.push({ label: day + clockText(t, (t < 720) !== (u < 720)) + "–" + clockText(u, true), capacity: cap });
+  }
   return out;
 }
 
@@ -129,19 +157,28 @@ function toRecords(text) {
   if (!rows.length) return [];
   const head = rows[0].map(h => h.trim().toLowerCase());
   const at = name => head.indexOf(name);
-  const cols = ["id","section","title","summary","event_date","end_date","dates_text","start_time","end_time","location","flyer","goal","slots"];
+  const cols = ["id","section","title","summary","event_date","end_date","dates_text","start_time","end_time","location","flyer","goal","slots","signup","slot_mode","slot_length","slot_people"];
   const ix = Object.fromEntries(cols.map(c => [c, at(c)]));
   return rows.slice(1).map(r => {
     const get = k => (ix[k] >= 0 && r[ix[k]] != null) ? String(r[ix[k]]).trim() : "";
     const from = parseISO(get("event_date"));
     let until = parseISO(get("end_date")) || from;
     if (from && until < from) until = from;
+    /* "Would you like to create a service opportunity sign-up?" Yes = tracked
+       sign-up here; No = not tracked (a link in the summary becomes the Sign up
+       button); blank (older submissions) = tracked unless the summary has a link. */
+    const answer = get("signup").toLowerCase(), yes = /^y/.test(answer), no = /^n/.test(answer);
+    const mode = get("slot_mode").toLowerCase();
+    const slots = mode.indexOf("equal") >= 0 ? autoSlots(from, get("start_time"), get("end_time"), get("slot_length"), get("slot_people"))
+                : mode.indexOf("no time") >= 0 ? [] : parseSlots(get("slots"));
+    const link = firstUrl(get("summary"));
     return {
-      id: get("id"), section: get("section"), title: get("title"), summary: get("summary"),
+      id: get("id"), section: yes ? "Service" : get("section"), title: get("title"), summary: get("summary"),
       from, until, multi: !!(from && until > from), dates_text: get("dates_text"),
       start: get("start_time"), end: get("end_time"), location: get("location"),
       flyers: get("flyer").split(/[\s,]+/).map(driveId).filter(Boolean),
-      goal: Math.max(0, Math.floor(+get("goal") || 0)), slots: parseSlots(get("slots"))
+      goal: Math.max(0, Math.floor(+get("goal") || 0)), slots,
+      tracked: yes || (!no && !link), outside: yes ? "" : link
     };
   }).filter(r => r.title);
 }
@@ -180,30 +217,36 @@ function whenOf(r) {
                  : fmtLong(r.from) + (time ? ` at ${esc(time)}` : "");
 }
 
-function eventCard(r) {
+/* compact = main page: service sign-ups show progress and a link to the
+   Service page, where the full sign-up form lives */
+function eventCard(r, compact) {
   const s = sectionOf(r);
   const service = s.key === "service";
-  const outside = service ? firstUrl(r.summary) : "";
+  const outside = service ? r.outside : "";
+  const tracked = service && r.id && r.tracked;
+  const mini = compact === true && tracked;
   const when = whenOf(r);
   const flyers = r.flyers.length ? `
     <figure class="flyers" data-n="${r.flyers.length}">
       ${r.flyers.map(id => `<button class="flyerbtn" data-full="${thumb(id,2000)}" data-view="${viewUrl(id)}" aria-label="Open flyer full screen"><img src="${thumb(id,900)}" alt="Flyer for ${esc(r.title)}"></button>`).join("")}
     </figure>` : "";
   const actions = [];
+  if (mini) actions.push(`<a class="signup" href="${esc(shareUrl(r.id))}" aria-label="Sign up: ${esc(r.title)}">Sign up <span aria-hidden="true">&rarr;</span></a>`);
   if (outside) actions.push(`<a class="signup" href="${esc(outside)}" target="_blank" rel="noopener noreferrer" aria-label="Sign up: ${esc(r.title)}">Sign up <span aria-hidden="true">&rarr;</span></a>`);
   if (service && r.id) actions.push(`<button type="button" class="copylink" data-copy="${esc(shareUrl(r.id))}">Copy link</button>`);
   return `
     <article class="event ${r.flyers.length ? "event--flyered" : ""}"${r.id ? ` id="${service ? "opp-" : "a-"}${esc(r.id)}"` : ""}>
       <div>
-        <h3>${esc(r.title)}</h3>
+        <h3>${mini ? `<a class="event__link" href="${esc(shareUrl(r.id))}">${esc(r.title)}</a>` : esc(r.title)}</h3>
         <p>${richText(r.summary)}</p>
         <dl class="meta">
           ${when ? `<div><dt>When</dt><dd>${when}</dd></div>` : ""}
           ${r.dates_text ? `<div><dt>Schedule</dt><dd>${esc(r.dates_text)}</dd></div>` : ""}
           ${r.location ? `<div><dt>Where</dt><dd>${esc(r.location)}</dd></div>` : ""}
         </dl>
+        ${mini ? miniBox(r) : ""}
         ${actions.length ? `<div class="actions">${actions.join("")}</div>` : ""}
-        ${service && r.id && !outside ? signupBox(r) : ""}
+        ${tracked && !mini ? signupBox(r) : ""}
       </div>
       ${flyers}
     </article>`;
@@ -235,11 +278,50 @@ function signupBox(r) {
     </div>`;
 }
 
+/* main-page status: progress, open slots, this device's sign-up */
+function miniBox(r) {
+  return `<div class="sbox sbox--mini" data-id="${esc(r.id)}">
+      <div class="progress" data-role="progress" hidden></div>
+      <p class="mini__slots" data-role="slots" hidden></p>
+      <p class="mini__mine" data-role="mine" hidden></p>
+      <p class="sbox__off" data-role="off">Loading sign-ups&hellip;</p>
+    </div>`;
+}
+
 let RECORDS = [];
 const recordById = id => RECORDS.filter(r => r.id === id)[0];
 
+function progressHtml(r, o) {
+  if (r.goal) {
+    const pct = Math.min(100, Math.round(100 * o.total / r.goal));
+    return `<p class="progress__text">${o.total} of ${r.goal} volunteers signed up</p>
+      <div class="progress__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.goal}" aria-valuenow="${o.total}"><div class="progress__fill" style="width:${pct}%"></div></div>`;
+  }
+  return `<p class="progress__text">${o.total ? `${o.total} volunteer${o.total === 1 ? "" : "s"} signed up` : "Be the first to sign up"}</p>`;
+}
+function hydrateMini(box, r) {
+  const part = n => box.querySelector(`[data-role="${n}"]`);
+  const off = part("off");
+  if (!SUMMARY) { off.textContent = (apiOn() || window.PRELOADED_SUMMARY) ? "Sign-up counts couldn't load." : ""; off.hidden = !off.textContent; return; }
+  const o = (SUMMARY.opps && SUMMARY.opps[r.id]) || { total:0, slots:{} };
+  part("progress").innerHTML = progressHtml(r, o);
+  part("progress").hidden = false;
+  if (r.slots.length) {
+    const open = r.slots.filter(s => s.capacity == null || ((o.slots[s.label] && o.slots[s.label].taken) || 0) < s.capacity).length;
+    const sl = part("slots");
+    sl.textContent = open ? `${open} of ${r.slots.length} time slot${r.slots.length === 1 ? "" : "s"} still open` : "All time slots are full";
+    sl.dataset.full = open ? "0" : "1";
+    sl.hidden = false;
+  }
+  const n = mine.all().filter(x => x.id === r.id).length;
+  part("mine").innerHTML = n ? "&#10003; You're signed up" : "";
+  part("mine").hidden = !n;
+  off.hidden = true;
+}
+
 function hydrate() {
-  document.querySelectorAll(".sbox").forEach(box => {
+  document.querySelectorAll(".sbox--mini").forEach(box => { const r = recordById(box.dataset.id); if (r) hydrateMini(box, r); });
+  document.querySelectorAll(".sbox:not(.sbox--mini)").forEach(box => {
     const r = recordById(box.dataset.id);
     if (!r) return;
     const part = n => box.querySelector(`[data-role="${n}"]`);
@@ -252,13 +334,7 @@ function hydrate() {
 
     /* progress toward the goal (a target, not a limit) */
     const prog = part("progress");
-    if (r.goal) {
-      const pct = Math.min(100, Math.round(100 * o.total / r.goal));
-      prog.innerHTML = `<p class="progress__text">${o.total} of ${r.goal} volunteers signed up</p>
-        <div class="progress__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${r.goal}" aria-valuenow="${o.total}"><div class="progress__fill" style="width:${pct}%"></div></div>`;
-    } else {
-      prog.innerHTML = `<p class="progress__text">${o.total ? `${o.total} volunteer${o.total === 1 ? "" : "s"} signed up` : "Be the first to sign up"}</p>`;
-    }
+    prog.innerHTML = progressHtml(r, o);
     prog.hidden = false;
 
     /* time slots (capacity is a hard limit) */
@@ -482,7 +558,7 @@ function renderMain(all) {
     return `
       <section id="sec-${s.key}" aria-label="${esc(s.label)}">
         <div class="band band--${s.key}"><div class="wrap"><h2>${esc(s.label)}</h2><p>${count} this week</p>${extra}</div></div>
-        <div class="wrap"><div class="events">${rows.map(eventCard).join("")}</div></div>
+        <div class="wrap"><div class="events">${rows.map(r => eventCard(r, true)).join("")}</div></div>
       </section>`;
   }).join("");
 
@@ -502,7 +578,7 @@ function renderService(all) {
   if (!list.length) { stateEl.textContent = "No service opportunities are posted right now. Please check back soon."; stateEl.hidden = false; return; }
   stateEl.hidden = true;
   $("count").textContent = list.length === 1 ? "One opportunity" : `${list.length} opportunities`;
-  $("sections").innerHTML = `<div class="wrap"><div class="events">${list.map(eventCard).join("")}</div></div>`;
+  $("sections").innerHTML = `<div class="wrap"><div class="events">${list.map(r => eventCard(r)).join("")}</div></div>`;
   jumpToHash();
 }
 
